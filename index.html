@@ -537,7 +537,7 @@ function interleave(a,b){const out=[],n=a.length+b.length;let i=0,j=0;
 // words to let in, and in what order. `size` is a comfort cap, not a target: when little is due
 // the session is genuinely short, and that means you are caught up rather than that it is broken.
 function pickCards(size,mood){
-  const inF=lib.filter(inFilter);
+  const inF=lib.filter(c=>inFilter(c)&&!isSnoozed(c));
   const due=inF.filter(c=>inReview(c)&&isDue(c)).sort((a,b)=>overdue(b)-overdue(a)); // most overdue first
   // New material: never shown, plus anything shown but never yet recalled. The latter go first so
   // a few hundred untouched words can't bury the ones you have already met once.
@@ -602,6 +602,8 @@ function startSession(){
   snapshotTotals();                        // so a day with an abandoned session still has a mark
   flipped=false;saveSession();
 }
+// Words recalled at the first attempt this session; a retry after a miss does not count.
+const knownNow=()=>session.knew+session.gained+session.held+session.mastered;
 const cur=()=>session&&session.queue[0]?lib.find(c=>c.id===session.queue[0].id):null;
 function rate(known,easy){
   const head=session.queue[0];const c=lib.find(x=>x.id===head.id);if(!c)return;
@@ -1017,7 +1019,7 @@ function paintSession(){
   }
   const c=cur(), donePart=session.total-session.queue.length;
   if(c&&cardShownFor!==session.queue[0].id){cardShownFor=session.queue[0].id;cardShownAt=Date.now();}
-  area.appendChild(el("div",{class:"meta"},[el("span",{},[session.queue.length+" left"]),el("span",{},[session.learned+" learned"])]));
+  area.appendChild(el("div",{class:"meta"},[el("span",{},[session.queue.length+" left"]),el("span",{},[knownNow()+" known"])]));
   area.appendChild(el("div",{class:"progress"},[el("i",{style:{width:Math.round(donePart/session.total*100)+"%"}})]));
   const f=sideOf(session.queue[0]), b=f==="it"?"de":"it";
   const controls=[];
@@ -1232,7 +1234,7 @@ function paintSettings(){
     el("button",{class:"ghost",onclick:doImport},["Import"]),
     el("button",{class:"ghost dngr",onclick:async()=>{if(await ask("Reset all progress?","Every word stays, but all dots go back to zero and you start over from the beginning.","Reset",true))// clear every progress field, new engine and legacy alike — otherwise stability would survive the reset
 // the history describes progress that no longer exists, so it goes with it
-{lib=lib.map(c=>({...c,streak:0,correct:0,seen:0,seenAt:0,stab:0,best:0,jit:1,retired:false,ivl:0,due:0}));
+{lib=lib.map(c=>({...c,streak:0,correct:0,seen:0,seenAt:0,stab:0,best:0,jit:1,retired:false,ivl:0,due:0,snoozed:0}));
  logWrite([]);evWrite([]);saveProgNow();clearSession();render();}}},["Reset"])
   ]));
   if(importMsg)app.appendChild(el("p",{class:"impmsg "+(importMsg.bad?"err":"hint"),style:{marginTop:"10px"}},[importMsg.text]));
