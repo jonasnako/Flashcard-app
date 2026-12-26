@@ -40,6 +40,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:radial-gradient(120% 12
 .milestone .msub{margin-top:3px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--green)}
 @keyframes milein{0%{opacity:0;transform:translate(-50%,-9px)}9%{opacity:1;transform:translate(-50%,0)}86%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
 @media(prefers-reduced-motion:reduce){.milestone{animation:none}}
+.blast{position:fixed;inset:0;width:100%;height:100%;z-index:80;touch-action:none;cursor:pointer}
 .scrim{position:fixed;inset:0;z-index:70;background:rgba(18,28,29,.66);display:flex;align-items:center;justify-content:center;padding:24px;animation:scrimin .16s ease-out}
 .sheet{width:100%;max-width:330px;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:18px;padding:24px 24px 20px;box-shadow:0 26px 58px -18px rgba(0,0,0,.6);text-align:center;animation:sheetin .22s cubic-bezier(.2,.85,.25,1)}
 .sheet h3{font-family:'Fraunces',serif;font-weight:600;font-size:20px;line-height:1.25;letter-spacing:-.01em;margin:0 0 8px;overflow-wrap:anywhere}
@@ -603,7 +604,7 @@ function startSession(){
   flipped=false;saveSession();
 }
 // Words recalled at the first attempt this session; a retry after a miss does not count.
-const knownNow=()=>session.knew+session.gained+session.held+session.mastered;
+const recalledNow=()=>session.knew+session.gained+session.held+session.mastered;
 const cur=()=>session&&session.queue[0]?lib.find(c=>c.id===session.queue[0].id):null;
 function rate(known,easy){
   const head=session.queue[0];const c=lib.find(x=>x.id===head.id);if(!c)return;
@@ -653,10 +654,17 @@ function rate(known,easy){
         if(dots(c)>=3&&was<3){session.learned++;justLearned=true;
           const cell=tally(x=>x.topic===c.topic&&x.level===c.level); // did this word finish its topic×level bucket?
           if(cell.done){const tw=tally(x=>x.topic===c.topic),lw=tally(x=>x.level===c.level);
-            milestone=(tw.done&&tw.size>cell.size)?{top:c.topic,sub:"topic complete"}
-                     :(lw.done&&lw.size>cell.size)?{top:"Level "+c.level,sub:"level complete"}
-                     :{top:c.topic+" · "+c.level,sub:"complete"};}
+            milestone=(tw.done&&tw.size>cell.size)?{big:true,top:c.topic,sub:"topic complete"}
+                     :(lw.done&&lw.size>cell.size)?{big:true,top:"Level "+c.level,sub:"level complete"}
+                     :{big:true,top:c.topic+" · "+c.level,sub:"complete"};}
         }
+      }
+      // Each hundred is celebrated once: slipping below it and climbing back is not a new hundred.
+      if(was<3&&(c.retired||dots(c)>=3)){
+        const n=lib.filter(x=>x.retired||dots(x)>=3).length;
+        if(n%100===0&&n>(settings.century||0)){settings.century=n;saveSet();
+          milestone={big:true,hundred:true,top:String(n),sub:itHundreds(n)+" parole",
+            also:milestone&&milestone.big?milestone.top+" — "+milestone.sub:""};}
       }
     }
   }
@@ -695,10 +703,10 @@ let tapLock=0;
 const tapLocked=()=>Date.now()<tapLock;
 function assess(known,easy){tapLock=Math.max(tapLock,Date.now()+150); // swallow the ghost click that follows a touch
   if(settings.sfx)actxGet();justLearned=false;milestone=null;rate(known,easy);
-  if(milestone)sfxMilestone();else if(justLearned)sfxLearn(); // fire sound first, before the DOM work, so it lands immediately
+  if(milestone&&milestone.big)sfxBlast();else if(milestone)sfxMilestone();else if(justLearned)sfxLearn(); // fire sound first, before the DOM work, so it lands immediately
   paintSession();paintCounts();
   if(justLearned)celebrateLearned();
-  if(milestone)celebrateMilestone(milestone);
+  if(milestone)(milestone.big?celebrateBig:celebrateMilestone)(milestone);
   milestone=null;}
 function doSnooze(){
   const c=cur();if(!c)return;
@@ -721,11 +729,113 @@ function celebrateLearned(){
   e.appendChild(plus);
   setTimeout(()=>plus.remove(),950);
 }
-// Bigger moment: a brief, non-blocking toast when the last word of a topic×level bucket (or a whole topic/level) is learned.
+// Small, non-blocking toast for things that happen to a single word: retired, snoozed.
 function celebrateMilestone(m){
   const t=el("div",{class:"milestone"},[el("div",{class:"mtop"},[m.top]),el("div",{class:"msub"},[m.sub])]);
   document.body.appendChild(t);
   setTimeout(()=>t.remove(),2800);
+}
+// 100 -> cento, 1100 -> millecento, 2300 -> duemilatrecento
+function itHundreds(n){
+  const u=["","","due","tre","quattro","cinque","sei","sette","otto","nove"];
+  const k=Math.floor(n/1000), h=Math.floor(n/100)%10;
+  if(k>9)return n.toLocaleString("it-IT");
+  return (k?(k===1?"mille":u[k]+"mila"):"")+(h?u[h]+"cento":"");
+}
+// The one loud moment in a quiet app: impact frame, speed lines, a slam, then a slash that cuts the
+// picture in two and hands the card back. The light/dark inversion happens exactly once and the
+// lines hold their angle instead of flickering, which keeps it clear of the three-flashes-a-second
+// photosensitivity limit. Resolves when it is over; a tap or key skips to the slash.
+function celebrateBig(m){
+  return new Promise(resolve=>{
+    const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+    const INK="#101A1B", PAPER="#F6F1E6", ACC=m.hundred?"#CB9235":"#7A9A57";
+    const HOLD=m.hundred?3000:2200, OUT=calm?300:560;
+    const cv=el("canvas",{class:"blast",role:"img","aria-label":m.top+" "+m.sub}), g=cv.getContext("2d");
+    const buf=document.createElement("canvas"), bg=buf.getContext("2d");
+    let W=0,H=0,D=1;
+    const size=()=>{D=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;
+      [cv,buf].forEach(x=>{x.width=Math.round(W*D);x.height=Math.round(H*D);});};
+    const rnd=(a,b)=>a+Math.random()*(b-a), out=x=>x>=1?1:1-Math.pow(2,-10*Math.max(0,x));
+    const rays=Array.from({length:110},(_,i)=>({a:(i+rnd(-.45,.45))/110*Math.PI*2,w:rnd(.004,.02),
+      r:rnd(.95,1.6),p:rnd(0,6.3),acc:Math.random()<.35}));
+    const sparks=Array.from({length:28},()=>({a:rnd(0,6.3),v:rnd(.25,1),s:rnd(3,8)}));
+    const fit=(c,txt,font,px,max)=>{c.font=font(px);const w=c.measureText(txt).width;
+      const q=w>max?px*max/w:px;c.font=font(q);return q;};
+    const scene=(c,t)=>{
+      const flash=!calm&&t<90, raw=!calm&&t<190;          // paper frame, then ink frame, then colour
+      const R=Math.hypot(W,H), cx=W/2, cy=H*.46, tt=calm?9999:t;
+      c.setTransform(D,0,0,D,0,0);
+      c.fillStyle=flash?PAPER:INK;c.fillRect(0,0,W,H);
+      const amp=calm?0:16*Math.exp(-t/150);
+      c.translate(Math.sin(t*.09)*amp,Math.cos(t*.13)*amp);
+      const open=.35+.65*out(tt/420);
+      rays.forEach(k=>{
+        const q=k.r*open*(calm?1:1+.05*Math.sin(t*.006+k.p));
+        const ix=Math.cos(k.a)*W*.46*q, iy=Math.sin(k.a)*H*.27*q;
+        c.fillStyle=flash?INK:(raw||!k.acc?PAPER:ACC);c.globalAlpha=raw?1:.8;
+        c.beginPath();c.moveTo(cx+ix,cy+iy);
+        c.lineTo(cx+Math.cos(k.a-k.w)*R,cy+Math.sin(k.a-k.w)*R);
+        c.lineTo(cx+Math.cos(k.a+k.w)*R,cy+Math.sin(k.a+k.w)*R);c.fill();});
+      c.globalAlpha=1;
+      if(!raw&&!calm)sparks.forEach(k=>{
+        const e=out((t-190)/1500)*k.v*R*.5, z=k.s*Math.max(0,1-(t-190)/2200);
+        c.save();c.translate(cx+Math.cos(k.a)*e,cy+Math.sin(k.a)*e);c.rotate(Math.PI/4);
+        c.fillStyle=ACC;c.fillRect(-z/2,-z/2,z,z);c.restore();});
+      c.save();c.translate(cx,cy);c.rotate(-.12);
+      c.textAlign="center";c.textBaseline="alphabetic";
+      const serif=q=>"600 "+q+"px Fraunces, Georgia, serif";
+      const px=fit(c,m.top,serif,Math.min(H*.3,240),Math.min(W*.8,680)), bh=Math.max(px*(m.hundred?.86:1.3),64);
+      if(!raw){
+        const x=out((tt-190)/260)*R*1.2;
+        c.fillStyle=PAPER;c.fillRect(-R*.6,-bh/2-7,x,bh+14);
+        c.fillStyle=ACC;c.fillRect(-R*.6,-bh/2,x,bh);}
+      const z=1+2.4*(1-out(tt/330));
+      c.save();c.scale(z,z);
+      const base=px*.34;
+      if(!raw){c.fillStyle=INK;c.fillText(m.top,px*.035,base+px*.035);}
+      c.fillStyle=flash?INK:PAPER;c.fillText(m.top,0,base);c.restore();
+      const a=calm?1:Math.max(0,Math.min(1,(t-430)/220));
+      if(a>0){
+        const line=(txt,y,q)=>{fit(c,txt,z=>"italic 400 "+z+"px Fraunces, Georgia, serif",q,W*.78);
+          c.lineJoin="round";c.lineWidth=12;c.strokeStyle=INK;c.strokeText(txt,(1-a)*50,y);
+          c.fillStyle=PAPER;c.fillText(txt,(1-a)*50,y);};
+        c.globalAlpha=a;line(m.sub,bh/2+52,34);
+        if(m.also)line(m.also,bh/2+88,20);}
+      c.restore();};
+    const slash=p=>{                                      // p 0..1: a blade of light, then two halves part
+      const R=Math.hypot(W,H), ang=-.5, cut=Math.min(1,p/.25), q=Math.max(0,(p-.25)/.75), go=q*q*R*.95;
+      g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);
+      [-1,1].forEach(d=>{
+        g.save();g.setTransform(D,0,0,D,0,0);g.translate(W/2,H/2);g.rotate(ang);g.translate(d*go*.35,d*go);
+        g.beginPath();g.rect(-2*R,d<0?-2*R:0,4*R,2*R);g.clip();
+        g.fillStyle=INK;g.fillRect(-2*R,-2*R,4*R,4*R);     // the picture has no edge of its own
+        g.rotate(-ang);g.drawImage(buf,-W/2,-H/2,W,H);g.restore();});
+      g.save();g.setTransform(D,0,0,D,0,0);g.translate(W/2,H/2);g.rotate(ang);
+      g.globalAlpha=1-q;g.fillStyle=PAPER;
+      const x0=-R*.6, x1=x0+R*1.2*cut, th=7*(1-q);
+      g.beginPath();g.moveTo(x0,0);g.lineTo((x0+x1)/2,-th);g.lineTo(x1,0);g.lineTo((x0+x1)/2,th);g.fill();g.restore();};
+    let t0=0,exit=0,over=false;
+    const leave=t=>{if(exit)return;exit=t;scene(bg,t);if(!calm)sfxSlash();};
+    const end=()=>{if(over)return;over=true;clearTimeout(guard);removeEventListener("resize",size);
+      document.removeEventListener("keydown",key,true);cv.remove();
+      cardShownAt=Date.now();                             // the show is not thinking time on the next card
+      resolve();};
+    const frame=now=>{
+      if(over)return;if(!t0)t0=now;const t=now-t0+1;
+      if(!exit&&t>=HOLD)leave(t);
+      if(!exit){scene(g,t);if(calm)cv.style.opacity=Math.min(1,t/250);}
+      else{const p=(t-exit)/OUT;if(p>=1){end();return;}
+        if(calm)cv.style.opacity=1-p;else slash(p);}
+      requestAnimationFrame(frame);};
+    const skip=()=>{const t=performance.now()-t0;if(t0&&t>500)leave(t+1);};
+    const key=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;e.preventDefault();e.stopPropagation();skip();};
+    // Frames stop while the page is hidden; hands-free waits on this, so it must end regardless.
+    const guard=setTimeout(end,HOLD+OUT+1500);
+    cv.addEventListener("click",skip);
+    document.addEventListener("keydown",key,true);addEventListener("resize",size);
+    size();document.body.appendChild(cv);requestAnimationFrame(frame);
+  });
 }
 // Ask before something irreversible. The native confirm() puts the host name and the browser's own
 // chrome in front of the user; this keeps the question inside the app. Lives on <body>, not in #app,
@@ -768,6 +878,21 @@ function sfxLearn(){if(!settings.sfx)return;const c=actxGet();if(!c)return; // b
   tone(c,f*7.1, 0,0.6,0.006,0.002);}
 function sfxMilestone(){if(!settings.sfx)return;const c=actxGet();if(!c)return; // ascending D–F#–A–D arpeggio, a touch richer
   tone(c,587.33,0,0.5,0.05);tone(c,739.99,0.10,0.5,0.05);tone(c,880.0,0.20,0.6,0.055);tone(c,1174.66,0.30,0.7,0.04);}
+
+function hiss(c,t0,dur,peak,f0,f1){ // filtered noise sweeping from f0 to f1
+  const n=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain(),t=c.currentTime+t0;
+  s.buffer=b;q.type="bandpass";q.Q.value=1.2;
+  q.frequency.setValueAtTime(f0,t);q.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(q);q.connect(g);g.connect(c.destination);s.start(t);
+}
+function sfxBlast(){if(!settings.sfx)return;const c=actxGet();if(!c)return; // impact, then a wide D major chord
+  hiss(c,0,0.5,0.16,2400,180);tone(c,73.42,0,0.7,0.22,0.004);tone(c,110,0,0.4,0.10,0.004);
+  [293.66,440,587.33,739.99,1174.66].forEach((f,i)=>tone(c,f,0.19+i*0.035,1.9,0.04));}
+function sfxSlash(){if(!settings.sfx)return;const c=actxGet();if(!c)return;
+  hiss(c,0,0.32,0.09,1800,9000);tone(c,3520,0.03,0.7,0.012,0.002);tone(c,4978,0.03,0.5,0.008,0.002);}
 
 /* ============ tiny DOM helper ============ */
 function el(tag,props,kids){const e=document.createElement(tag);
@@ -1019,7 +1144,7 @@ function paintSession(){
   }
   const c=cur(), donePart=session.total-session.queue.length;
   if(c&&cardShownFor!==session.queue[0].id){cardShownFor=session.queue[0].id;cardShownAt=Date.now();}
-  area.appendChild(el("div",{class:"meta"},[el("span",{},[session.queue.length+" left"]),el("span",{},[knownNow()+" known"])]));
+  area.appendChild(el("div",{class:"meta"},[el("span",{},[session.queue.length+" left"]),el("span",{},[recalledNow()+" recalled"])]));
   area.appendChild(el("div",{class:"progress"},[el("i",{style:{width:Math.round(donePart/session.total*100)+"%"}})]));
   const f=sideOf(session.queue[0]), b=f==="it"?"de":"it";
   const controls=[];
@@ -1235,7 +1360,7 @@ function paintSettings(){
     el("button",{class:"ghost dngr",onclick:async()=>{if(await ask("Reset all progress?","Every word stays, but all dots go back to zero and you start over from the beginning.","Reset",true))// clear every progress field, new engine and legacy alike — otherwise stability would survive the reset
 // the history describes progress that no longer exists, so it goes with it
 {lib=lib.map(c=>({...c,streak:0,correct:0,seen:0,seenAt:0,stab:0,best:0,jit:1,retired:false,ivl:0,due:0,snoozed:0}));
- logWrite([]);evWrite([]);saveProgNow();clearSession();render();}}},["Reset"])
+ settings.century=0;saveSet();logWrite([]);evWrite([]);saveProgNow();clearSession();render();}}},["Reset"])
   ]));
   if(importMsg)app.appendChild(el("p",{class:"impmsg "+(importMsg.bad?"err":"hint"),style:{marginTop:"10px"}},[importMsg.text]));
   app.appendChild(el("div",{class:"hint",style:{marginTop:"10px"}},["Your progress is kept in this browser, not in an account. Export a backup, and import it if you switch phone or browser. Importing merges with what is already here — for each word, the more recent practice is the one you keep."]));
@@ -1515,7 +1640,8 @@ async function runHandsFree(){
       }
       if(!alive(gen))break;
       await wait(450);
-      rate(known);paintCounts();
+      milestone=null;rate(known);paintCounts();
+      if(milestone&&milestone.big){const m=milestone;milestone=null;sfxBlast();await celebrateBig(m);}
       if(alive(gen)&&session.active)paintSession();
     }
   }catch(e){}
