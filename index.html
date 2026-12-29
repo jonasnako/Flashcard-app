@@ -32,7 +32,7 @@ body{font-family:'Inter',system-ui,sans-serif;background:radial-gradient(120% 12
 .counts b.pop::after{content:"";position:absolute;left:50%;top:50%;width:1.5em;height:1.5em;margin:-.75em 0 0 -.75em;border-radius:50%;border:1px solid var(--green);pointer-events:none;animation:learnring .7s ease-out forwards}
 @keyframes learnpop{0%{transform:scale(1);color:var(--paper)}22%{transform:scale(1.32);color:var(--green)}62%{color:var(--green)}100%{transform:scale(1);color:var(--paper)}}
 @keyframes learnring{0%{opacity:.5;transform:scale(.5)}100%{opacity:0;transform:scale(1.8)}}
-.counts .plusone{position:absolute;right:0;top:-3px;font-family:'Fraunces',serif;font-style:italic;font-size:13px;color:var(--ochre);pointer-events:none;animation:plusrise .9s ease-out forwards}
+.counts .plusone{position:absolute;right:calc(100% + 9px);top:-3px;font-family:'Fraunces',serif;font-style:italic;font-weight:400;font-size:13px;color:var(--ochre);pointer-events:none;animation:plusrise .9s ease-out forwards}
 @keyframes plusrise{0%{opacity:0;transform:translateY(3px)}25%{opacity:.95}100%{opacity:0;transform:translateY(-15px)}}
 @media(prefers-reduced-motion:reduce){.counts b.pop,.counts b.pop::after,.counts .plusone{animation:none}}
 .milestone{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:60;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:14px;padding:11px 22px;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.30);animation:milein 2.8s ease forwards}
@@ -726,7 +726,7 @@ function celebrateLearned(){
   const b=e.querySelector("b");
   if(b){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");}
   const plus=el("span",{class:"plusone"},["+1"]);
-  e.appendChild(plus);
+  (b||e).appendChild(plus);
   setTimeout(()=>plus.remove(),950);
 }
 // Small, non-blocking toast for things that happen to a single word: retired, snoozed.
@@ -915,8 +915,8 @@ function paintCounts(){
   lib.forEach(c=>{if(c.retired)retired++;else if(dots(c)>=3)learned++;else if(isSeen(c))inprog++;});
   e.innerHTML="";
   // retired words count as learned, so the headline never drops when a word graduates for good
-  e.appendChild(el("div",{html:"<b>"+(learned+retired)+"</b> learned"}));
-  e.appendChild(el("div",{},[inprog+" in progress"+(retired?" · "+retired+" retired":"")]));
+  e.appendChild(el("div",{html:"<b>"+(learned+retired)+"</b> learned"+(retired?" · "+retired+" retired":"")}));
+  e.appendChild(el("div",{},[inprog+" in progress"]));
 }
 function render(){
   app.innerHTML="";
