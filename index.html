@@ -29,17 +29,38 @@ body{font-family:'Inter',system-ui,sans-serif;background:radial-gradient(120% 12
 .counts{text-align:right;font-size:12px;color:rgba(246,241,230,.55);line-height:1.5;position:relative}
 .counts b{color:var(--paper);display:inline-block;position:relative}
 .counts b.pop{animation:learnpop .6s cubic-bezier(.34,1.56,.64,1)}
-.counts b.pop::after{content:"";position:absolute;left:50%;top:50%;width:1.5em;height:1.5em;margin:-.75em 0 0 -.75em;border-radius:50%;border:1px solid var(--green);pointer-events:none;animation:learnring .7s ease-out forwards}
 @keyframes learnpop{0%{transform:scale(1);color:var(--paper)}22%{transform:scale(1.32);color:var(--green)}62%{color:var(--green)}100%{transform:scale(1);color:var(--paper)}}
-@keyframes learnring{0%{opacity:.5;transform:scale(.5)}100%{opacity:0;transform:scale(1.8)}}
-.counts .plusone{position:absolute;right:calc(100% + 9px);top:-3px;font-family:'Fraunces',serif;font-style:italic;font-weight:400;font-size:13px;color:var(--ochre);pointer-events:none;animation:plusrise .9s ease-out forwards}
-@keyframes plusrise{0%{opacity:0;transform:translateY(3px)}25%{opacity:.95}100%{opacity:0;transform:translateY(-15px)}}
-@media(prefers-reduced-motion:reduce){.counts b.pop,.counts b.pop::after,.counts .plusone{animation:none}}
-.milestone{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:60;pointer-events:none;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:14px;padding:11px 22px;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.30);animation:milein 2.8s ease forwards}
-.milestone .mtop{font-family:'Fraunces',serif;font-weight:600;font-size:16px;letter-spacing:.01em}
-.milestone .msub{margin-top:3px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--green)}
-@keyframes milein{0%{opacity:0;transform:translate(-50%,-9px)}9%{opacity:1;transform:translate(-50%,0)}86%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
-@media(prefers-reduced-motion:reduce){.milestone{animation:none}}
+/* The small celebrations borrow the shapes of the full-screen one — speed lines, a slanted band, a
+   slash — and none of its flash or shake. */
+.burst{position:absolute;pointer-events:none;overflow:visible;animation:burst .55s cubic-bezier(.15,.8,.3,1) forwards}
+.burst path{fill:var(--paper)}.burst path.o{fill:var(--ochre)}
+@keyframes burst{0%{opacity:0;transform:scale(.55)}20%{opacity:.9}55%{opacity:.8}100%{opacity:0;transform:scale(1.3)}}
+.counts .burst{left:-26px;top:-17px;width:calc(100% + 52px);height:calc(100% + 34px)}
+.counts .plusone{position:absolute;right:calc(100% + 14px);top:0;font-size:11px;font-weight:600;line-height:1;padding:3px 7px;background:var(--ochre);color:var(--ink);pointer-events:none;transform:rotate(-7deg);animation:tagin 1.1s ease-out forwards}
+@keyframes tagin{0%{opacity:0;transform:rotate(-7deg) translateX(10px) scale(1.5)}18%{opacity:1;transform:rotate(-7deg)}78%{opacity:1;transform:rotate(-7deg)}100%{opacity:0;transform:rotate(-7deg) translateX(-8px)}}
+.strip{position:fixed;left:-6vw;width:112vw;top:70px;height:62px;z-index:60;pointer-events:none;transform:rotate(-4deg)}
+.strip .half{position:absolute;inset:0}
+.strip .fill{height:100%;display:flex;align-items:center;justify-content:center;gap:12px;white-space:nowrap;background:var(--ochre);color:var(--paper);border:solid var(--paper);border-width:3px 0;animation:wipe .3s cubic-bezier(.15,.8,.3,1)}
+.strip b{font-family:'Fraunces',serif;font-weight:600;letter-spacing:-.01em;text-shadow:1.5px 1.5px 0 var(--ink)}
+.strip i{font-family:'Fraunces',serif;font-size:15px;color:var(--ink)}
+.strip .l{clip-path:polygon(0 0,54.2% 0,46.2% 100%,0 100%);animation:partl .34s ease-in 1.9s forwards}
+.strip .r{clip-path:polygon(54% 0,100% 0,100% 100%,46% 100%);animation:partr .34s ease-in 1.9s forwards}
+.strip .cut{position:absolute;left:50%;top:-24px;bottom:-24px;width:3px;margin-left:-1.5px;background:var(--paper);transform:rotate(28deg) scaleY(0);animation:cut .3s ease-out 1.76s}
+.strip.calm .fill{background:#4C6466;border-color:rgba(246,241,230,.35)}.strip.calm i{color:var(--paper);opacity:.8}
+.strip.calm .half{clip-path:none;animation:fadeout .3s ease-in 1.9s forwards}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes partl{to{transform:translate(-60%,-14px);opacity:0}}
+@keyframes partr{to{transform:translate(60%,14px);opacity:0}}
+@keyframes cut{0%{transform:rotate(28deg) scaleY(0)}45%{transform:rotate(28deg);opacity:1}100%{transform:rotate(28deg);opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+.cheer{position:relative;margin:6px -26px 20px}
+.cheer .cband{position:relative;transform:rotate(-2.5deg);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 12px;padding:9px 20px 11px;background:var(--ochre);border:solid var(--paper);border-width:3px 0}
+.cheer.g .cband{background:var(--green)}
+.cheer b{font-family:'Fraunces',serif;font-weight:600;font-size:30px;line-height:1.15;color:var(--paper);text-shadow:2px 2px 0 var(--ink)}
+.cheer i{font-family:'Fraunces',serif;font-size:16px;color:var(--ink)}
+.cheer.play .cband{animation:wipe .4s cubic-bezier(.15,.8,.3,1)}
+.cheer .burst{left:4%;width:92%;top:-46px;height:calc(100% + 92px);animation-duration:.8s}
+@media(prefers-reduced-motion:reduce){.counts b.pop,.counts .plusone,.strip *,.cheer.play .cband{animation:none!important}.burst,.strip .cut{display:none}}
 .blast{position:fixed;inset:0;width:100%;height:100%;z-index:80;touch-action:none;cursor:pointer}
 .scrim{position:fixed;inset:0;z-index:70;background:rgba(18,28,29,.66);display:flex;align-items:center;justify-content:center;padding:24px;animation:scrimin .16s ease-out}
 .sheet{width:100%;max-width:330px;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:18px;padding:24px 24px 20px;box-shadow:0 26px 58px -18px rgba(0,0,0,.6);text-align:center;animation:sheetin .22s cubic-bezier(.2,.85,.25,1)}
@@ -717,23 +738,55 @@ function doSnooze(){
   saveSession();
   flipped=false;
   tapLock=Date.now()+500;
-  celebrateMilestone({top:c.it.word,sub:"snoozed · 3 weeks"});
+  celebrateMilestone({top:c.it.word,sub:"snoozed · 3 weeks",calm:true});
   paintSession();paintCounts();
 }
-// Sleek learn cue on the top-right counter: number springs + flashes green, a thin ring radiates, a serif "+1" drifts up.
+// Speed lines around whatever they are placed on; the hollow middle keeps the thing itself readable.
+function burst(n){
+  const P=(a,q)=>(Math.cos(a)*q).toFixed(1)+" "+(Math.sin(a)*q).toFixed(1);
+  const d=Array.from({length:n},(_,i)=>{const a=(i+Math.random()*.6)/n*Math.PI*2, w=.012+Math.random()*.022, r=27+Math.random()*11, R=42+Math.random()*12;
+    return "<path"+(i%3?"":' class="o"')+' d="M'+P(a,r)+"L"+P(a-w,R-4)+"L"+P(a,R)+"L"+P(a+w,R-4)+'Z"/>';});
+  const t=document.createElement("template");
+  t.innerHTML='<svg class="burst" aria-hidden="true" viewBox="-50 -50 100 100" preserveAspectRatio="none">'+d.join("")+"</svg>";
+  const v=t.content.firstChild;setTimeout(()=>v.remove(),900);return v;
+}
+// A word is learned: the counter springs, a few speed lines, a "+1" tag.
 function celebrateLearned(){
   const e=document.getElementById("counts");if(!e)return;
-  const b=e.querySelector("b");
-  if(b){b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");}
+  const b=e.querySelector("b");if(!b)return;
+  b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop");
   const plus=el("span",{class:"plusone"},["+1"]);
-  (b||e).appendChild(plus);
-  setTimeout(()=>plus.remove(),950);
+  b.appendChild(burst(26));b.appendChild(plus);
+  setTimeout(()=>plus.remove(),1100);
 }
-// Small, non-blocking toast for things that happen to a single word: retired, snoozed.
+// Something happened to one word: a slim band across the top. Retired gets cut away by a slash;
+// snoozed is a confirmation rather than an achievement, so it is grey and simply fades.
 function celebrateMilestone(m){
-  const t=el("div",{class:"milestone"},[el("div",{class:"mtop"},[m.top]),el("div",{class:"msub"},[m.sub])]);
+  document.querySelectorAll(".strip").forEach(x=>x.remove());
+  const px="min(27px,"+(150/Math.max(8,m.top.length+m.sub.length*.6)).toFixed(1)+"vw)";
+  const half=(c,echo)=>el("div",{class:"half "+c,"aria-hidden":echo?"true":null},[
+    el("div",{class:"fill"},[el("b",{style:{fontSize:px}},[m.top]),el("i",{},[m.sub])])]);
+  const t=el("div",{class:"strip"+(m.calm?" calm":""),role:"status"},
+    m.calm?[half("")]:[half("l"),half("r",true),el("span",{class:"cut"})]);
   document.body.appendChild(t);
-  setTimeout(()=>t.remove(),2800);
+  setTimeout(()=>t.remove(),2250);
+}
+// What, if anything, a finished session has to be proud of. Mostly nothing, on purpose: praise for
+// every sitting would soon mean as little as none.
+function sessionCheer(){
+  const got=recalledNow(), n=session.total, l=session.learned+session.mastered;
+  const words=l?l+(session.learned?" learned":" retired"):"";
+  if(n>=10&&got===n)return {top:"Perfetto",sub:"all "+n+" recalled"+(words?" · "+words:"")};
+  if(l>=3)return {top:"+"+l,sub:session.learned?"words learned":"words retired"};
+  if(n>=10&&got>=n*.85)return {top:"Bravo",sub:got+" of "+n+" recalled",green:true};
+  return null;
+}
+function cheerBand(){
+  const m=sessionCheer();if(!m)return null;
+  const first=!session.cheered;session.cheered=true;   // repainting the screen must not replay it
+  if(first&&!milestone&&!justLearned)sfxMilestone();
+  return el("div",{class:"cheer"+(m.green?" g":"")+(first?" play":"")},[first?burst(56):null,
+    el("div",{class:"cband"},[el("b",{},[m.top]),el("i",{},[m.sub])])]);
 }
 // 100 -> cento, 1100 -> millecento, 2300 -> duemilatrecento
 function itHundreds(n){
@@ -1116,6 +1169,7 @@ function paintSession(){
     area.appendChild(el("div",{class:"state"},[
       done?el("div",{class:"report"},[
         el("h3",{},["Last session"]),
+        cheerBand(),
         el("ul",{},[
           session.gained?el("li",{},[el("span",{},["Strengthened"+(session.dotsUp?" · "+session.dotsUp+" earned a dot":"")]),
             el("b",{},[String(session.gained)])]):null,
@@ -1640,7 +1694,7 @@ async function runHandsFree(){
       }
       if(!alive(gen))break;
       await wait(450);
-      milestone=null;rate(known);paintCounts();
+      milestone=null;justLearned=false;rate(known);paintCounts();
       if(milestone&&milestone.big){const m=milestone;milestone=null;sfxBlast();await celebrateBig(m);}
       if(alive(gen)&&session.active)paintSession();
     }
