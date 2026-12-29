@@ -749,7 +749,7 @@ function itHundreds(n){
 function celebrateBig(m){
   return new Promise(resolve=>{
     const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-    const INK="#101A1B", PAPER="#F6F1E6", ACC=m.hundred?"#CB9235":"#7A9A57";
+    const INK="#101A1B", PAPER="#F6F1E6", GLOW="#D6C096", ACC=m.hundred?"#CB9235":"#7A9A57";
     const HOLD=m.hundred?3000:2200, OUT=calm?300:560;
     const cv=el("canvas",{class:"blast",role:"img","aria-label":m.top+" "+m.sub}), g=cv.getContext("2d");
     const buf=document.createElement("canvas"), bg=buf.getContext("2d");
@@ -766,7 +766,7 @@ function celebrateBig(m){
       const flash=!calm&&t<90, raw=!calm&&t<190;          // paper frame, then ink frame, then colour
       const R=Math.hypot(W,H), cx=W/2, cy=H*.46, tt=calm?9999:t;
       c.setTransform(D,0,0,D,0,0);
-      c.fillStyle=flash?PAPER:INK;c.fillRect(0,0,W,H);
+      c.fillStyle=flash?GLOW:INK;c.fillRect(0,0,W,H);   // full paper is harsh in a dark room
       const amp=calm?0:16*Math.exp(-t/150);
       c.translate(Math.sin(t*.09)*amp,Math.cos(t*.13)*amp);
       const open=.35+.65*out(tt/420);
